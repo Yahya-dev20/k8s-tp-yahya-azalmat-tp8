@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/Yahya-dev20/k8s-tp-yahya-azalmat.git
+    repoURL: https://github.com/Yahya-dev20/k8s-tp-yahya-azalmat-tp8.git
     targetRevision: main
     path: ensah-app
     helm:
