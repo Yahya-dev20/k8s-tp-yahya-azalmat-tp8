@@ -1,0 +1,90 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-frontend
+data:
+  nginx.conf: |
+    pid /tmp/nginx.pid;
+    error_log /dev/stderr;
+    events {}
+    http {
+      include /etc/nginx/mime.types;
+      access_log /dev/stdout;
+      client_body_temp_path /tmp/client_body;
+      proxy_temp_path /tmp/proxy;
+      fastcgi_temp_path /tmp/fastcgi;
+      uwsgi_temp_path /tmp/uwsgi;
+      scgi_temp_path /tmp/scgi;
+      server {
+        listen 8080;
+        root /usr/share/nginx/html;
+      }
+    }
+  index.html: |
+    <!doctype html>
+    <html lang="fr">
+    <meta charset="utf-8">
+    <title>ENSAH - Compteur de visites</title>
+    <h1>Compteur de visites</h1>
+    <p id="resultat">Chargement…</p>
+    <script>
+      const resultat = document.getElementById('resultat');
+      fetch('/api/visites').then(response => {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      }).then(({ pod, visites }) => {
+        resultat.textContent = 'Visites : ' + visites + ' | Pod : ' + pod;
+      }).catch(error => {
+        resultat.textContent = 'API indisponible (' + error.message + ')';
+      });
+    </script>
+    </html>
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: frontend}
+  template:
+    metadata:
+      labels: {app: frontend}
+    spec:
+      containers:
+        - name: nginx
+          image: {{ .Values.frontend.image | quote }}
+          imagePullPolicy: IfNotPresent
+          command: [nginx, -c, /etc/nginx/tp.conf, -g, "daemon off;"]
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /, port: http}
+          {{- if .Values.security.enabled }}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 101
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+            seccompProfile: {type: RuntimeDefault}
+          {{- end }}
+          volumeMounts:
+            - {name: config, mountPath: /etc/nginx/tp.conf, subPath: nginx.conf, readOnly: true}
+            - {name: config, mountPath: /usr/share/nginx/html/index.html, subPath: index.html, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ .Release.Name }}-frontend
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+spec:
+  selector: {app: frontend}
+  ports:
+    - {port: 80, targetPort: http}

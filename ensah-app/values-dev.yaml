@@ -1,0 +1,9 @@
+api:
+  image:
+    repository: ghcr.io/yahya-dev20/ensah-api
+    tag: "1.0"
+  replicas: 1
+postgres:
+  storage: 1Gi
+gateway:
+  hostname: app-dev.example.com
