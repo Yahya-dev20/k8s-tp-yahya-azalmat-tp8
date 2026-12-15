@@ -1,7 +1,7 @@
 api:
   image:
     repository: ghcr.io/yahya-dev20/ensah-api
-    tag: "c37139df8bf6d466088c4fa6efdddbd18288e6a9"
+    tag: "15bf879d39d22e5b23ce9572731b69957a4018f4"
   replicas: 1
 postgres:
   storage: 1Gi
